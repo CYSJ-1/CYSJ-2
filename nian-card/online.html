@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140608">
+<title>年兽牌 · 对抗（联机对战）</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="pvp.css">
+<link rel="stylesheet" href="online.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 大厅 ================= -->
+  <section id="home" class="screen">
+    <div class="homewrap">
+      <header class="hero">
+        <div class="hero-lamps" aria-hidden="true"><span>🏮</span><span>🏮</span></div>
+        <h1 class="hero-title">⚔ 年兽牌 · 对抗<span class="hero-sub">（联机对战）</span></h1>
+        <p class="hero-tag">同一 Wi-Fi 下，两人各 30 盏灯火——先熄灯的一方输。</p>
+      </header>
+
+      <div class="homegrid">
+        <div class="panel homecard">
+          <h2 class="cardtitle">🧧 你的名字</h2>
+          <input id="nickInput" class="on-input" type="text" maxlength="16" placeholder="福娃" autocomplete="off" aria-label="昵称">
+          <p class="onlinehint">名字会显示在对手的屏幕上（最多 16 字）</p>
+        </div>
+        <div class="panel homecard">
+          <h2 class="cardtitle">🎒 我的卡组</h2>
+          <div id="homeDeckName" class="deckname"></div>
+          <div id="homeDeckSummary" class="decksum"></div>
+          <div id="homeDeckWarn" class="warn hidden"></div>
+          <div class="recrow">
+            <span class="reclabel">按流派推荐：</span>
+            <button type="button" class="recbtn" data-school="bao">爆</button>
+            <button type="button" class="recbtn" data-school="shou">守</button>
+            <button type="button" class="recbtn" data-school="ji">机</button>
+            <button type="button" class="recbtn" data-school="sui">岁</button>
+          </div>
+          <div class="decklinks">
+            <button id="btnDeckClear" type="button" class="btn ghost small">清空存档</button>
+            <button id="btnDeckDefault" type="button" class="btn ghost small">恢复默认</button>
+          </div>
+          <p class="onlinehint">要细调卡组去 <a id="linkDeckEdit" class="inlinelink" href="pvp.html">对抗（人机）页</a> 编辑，改完回来刷新本页即可</p>
+        </div>
+      </div>
+
+      <div class="panel roompanel">
+        <h2 class="cardtitle">🏠 联机房间</h2>
+        <button id="btnCreate" type="button" class="btn big">✨ 创建房间</button>
+        <div class="joinrow">
+          <input id="codeInput" class="on-input codeinput" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4 位房间码" autocomplete="off" aria-label="房间码">
+          <button id="btnJoin" type="button" class="btn primary">加入房间</button>
+        </div>
+        <p id="discoverHint" class="onlinehint">同一 Wi-Fi：建房后把邀请链接发给对方；跨网络：需要对方能访问到这台电脑的地址（本页由 <code>node server.js</code> 提供）。</p>
+        <p id="homeStatus" class="on-status" role="status"></p>
+      </div>
+
+      <p id="connStatus" class="conn" role="status">● 未连接服务器</p>
+      <a id="linkPlay" class="btn ghost homelink" href="play.html">↩ 选择玩法</a>
+      <p class="homeneed">每种牌最多 2 张 · 卡组必须正好 30 张 · 卡组与昵称自动保存在本机浏览器</p>
+    </div>
+  </section>
+
+  <!-- ================= 房间等待 ================= -->
+  <section id="room" class="screen hidden">
+    <div class="roomwrap">
+      <header class="roomhead">
+        <h1 class="hero-title roomhero">🏮 联机房间</h1>
+        <p class="roomtag">把房间码或邀请链接发给对手</p>
+      </header>
+
+      <div class="panel roomcard">
+        <div class="roomcodelbl">房 间 码</div>
+        <div id="roomCode" class="roomcode" aria-label="房间码">----</div>
+        <div class="linkrow">
+          <input id="inviteLink" class="on-input linkbox" type="text" readonly aria-label="邀请链接">
+          <button id="btnCopyLink" type="button" class="btn primary copybtn">复制邀请链接</button>
+        </div>
+        <p class="onlinehint">对方打开链接后，房间码已自动填好；对方也能在本页输入房间码加入。</p>
+      </div>
+
+      <div class="panel roomcard">
+        <h2 class="cardtitle">👥 玩家</h2>
+        <div id="roomPlayers" class="rplayers"></div>
+      </div>
+
+      <div class="roomactions">
+        <button id="btnReady" type="button" class="btn big" disabled>开始准备</button>
+        <div class="roombtnrow">
+          <button id="btnRoomDeck" type="button" class="btn ghost small">🎒 换卡组</button>
+          <button id="btnRoomLeave" type="button" class="btn ghost small">← 离开房间回大厅</button>
+        </div>
+        <p id="roomHint" class="on-status" role="status"></p>
+        <p id="roomDeck" class="roomdeck"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 对战 ================= -->
+  <section id="battle" class="screen hidden">
+    <div class="battlewrap">
+      <div id="presenceBanner" class="presence-banner hidden" role="status">⚠ 对手掉线了，等待重连…</div>
+
+      <div id="oppZone" class="panel pzone opp">
+        <div class="phead">
+          <span class="pname" id="oppName">对手</span>
+          <span class="ptag">对手</span>
+          <span class="ptag" id="oppConnTag">在线</span>
+          <span class="phpnum" id="oppHpText">30 / 30</span>
+        </div>
+        <div class="hpbar opp"><i id="oppHpFill"></i></div>
+        <div id="oppChips" class="chips"></div>
+        <div id="oppReveal" class="revealbox hidden"></div>
+      </div>
+
+      <div class="battlemid">
+        <div class="turnbar">
+          <span id="turnInd" class="turnind you">…</span>
+          <div class="turnbtns">
+            <button id="btnConcede" type="button" class="btn ghost small">认输</button>
+            <button id="btnEndTurn" type="button" class="btn primary">结束回合</button>
+          </div>
+        </div>
+        <div id="logBox" class="logbox" aria-live="polite"></div>
+      </div>
+
+      <div id="meZone" class="panel pzone me">
+        <div class="phead">
+          <span class="pname" id="meName">我</span>
+          <span class="ptag">你</span>
+          <span class="phpnum" id="meHpText">30 / 30</span>
+        </div>
+        <div class="hpbar me"><i id="meHpFill"></i></div>
+        <div id="meChips" class="chips"></div>
+        <div id="meSecrets" class="secrets"></div>
+        <div class="handbar">
+          <span id="handInfo">手牌 0 / 8</span>
+          <span id="pileInfo">牌库 0 · 弃牌 0</span>
+        </div>
+        <div id="hand" class="hand"></div>
+      </div>
+    </div>
+
+    <div id="discoverModal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="开福袋三选一">
+      <div class="panel discover-panel">
+        <h2 class="modal-title">🎁 开福袋 · 三选一</h2>
+        <p class="modal-sub">选一张加入手牌</p>
+        <div id="discoverGrid" class="discovergrid"></div>
+      </div>
+    </div>
+
+    <div id="resultModal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="对局结算">
+      <div class="panel result-panel">
+        <div id="resEmoji" class="result-emoji">🎉</div>
+        <h2 id="resTitle" class="modal-title">你赢了！</h2>
+        <p id="resSub" class="modal-sub"></p>
+        <div id="resStats" class="resultstats"></div>
+        <button id="btnRematch" type="button" class="btn big">再来一局</button>
+        <div class="resultrow">
+          <button id="btnResultLobby" type="button" class="btn ghost small">回大厅</button>
+          <a id="btnResultPlay" class="btn ghost small" href="play.html">回选择玩法</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="duel-core.js"></script>
+<script src="online.js"></script>
+</body>
+</html>

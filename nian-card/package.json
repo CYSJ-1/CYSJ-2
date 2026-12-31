@@ -1,0 +1,23 @@
+{
+  "name": "nian-card",
+  "version": "8.2.0",
+  "private": true,
+  "description": "年兽牌 · 除夕守岁：1–4 人合作打年兽卡牌（单机）＋ 1v1 卡组对战（人机 / 联机）",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/core.test.cjs && node test/achievements.test.cjs && node test/duel.test.cjs && node test/server.test.cjs",
+    "test:e2e": "node test/e2e.mjs",
+    "test:ui": "node test/ui/pvp-ui-check.mjs && node test/ui/online-ui-check.mjs",
+    "sim:duel": "node tools/sim-duel.cjs",
+    "sim:solo": "node tools/sim-v7.cjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}
