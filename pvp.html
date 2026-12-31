@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#140608">
+<title>年兽牌 · 对抗（人机测试）</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="pvp.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= 首页 ================= -->
+  <section id="home" class="screen">
+    <div class="homewrap">
+      <header class="hero">
+        <div class="hero-lamps" aria-hidden="true"><span>🏮</span><span>🏮</span></div>
+        <h1 class="hero-title">⚔ 年兽牌 · 对抗<span class="hero-sub">（人机测试）</span></h1>
+        <p class="hero-tag">除夕夜，两边各 30 盏灯火——先熄灯的一方输。</p>
+        <div class="rulebox">
+          <p class="rule">🎴 双方各 30 灯火、各 30 张牌；每回合抽 2 张、力气 3（后手首回合 +1 力气、开局 +3 护盾），点手牌即出，手牌上限 8，结束回合换人。</p>
+          <p class="rule">🔥 把对手灯火打到 0 获胜；连击加伤、火层灼烧、护盾挡伤、盖牌最多 3 张、扰牌偷牌/弃牌/扣力气/引祸；牌库空后每抽 1 张扣 1 灯火。</p>
+        </div>
+      </header>
+
+      <div class="homegrid">
+        <div class="panel homecard">
+          <h2 class="cardtitle">🎒 我的卡组</h2>
+          <div id="homeDeckName" class="deckname">默认卡组（爆 + 守）</div>
+          <div id="homeDeckSummary" class="decksum">爆 15 · 守 15 · 机 0 · 岁 0 ｜ 30 张</div>
+          <div id="homeDeckWarn" class="warn hidden"></div>
+          <button id="btnEditDeck" type="button" class="btn ghost">🃏 编辑卡组</button>
+        </div>
+        <div class="panel homecard">
+          <h2 class="cardtitle">🤖 对手流派</h2>
+          <div id="oppPicker" class="opppicker" role="group" aria-label="对手流派">
+            <button type="button" class="oppbtn selected" data-school="default" aria-pressed="true">默认</button>
+            <button type="button" class="oppbtn" data-school="bao" aria-pressed="false">爆</button>
+            <button type="button" class="oppbtn" data-school="shou" aria-pressed="false">守</button>
+            <button type="button" class="oppbtn" data-school="ji" aria-pressed="false">机</button>
+            <button type="button" class="oppbtn" data-school="sui" aria-pressed="false">岁</button>
+          </div>
+          <p id="oppDesc" class="oppdesc">AI 用默认卡组：爆 + 守 混合 30 张。</p>
+        </div>
+      </div>
+
+      <button id="btnStart" type="button" class="btn big">开始对局（vs 电脑）</button>
+      <a id="linkSolo" class="btn ghost homelink" href="index.html">↩ 单机闯关 · 打年兽</a>
+      <p class="homeneed">每种牌最多 2 张 · 卡组必须正好 30 张 · 卡组自动保存在本机浏览器</p>
+    </div>
+  </section>
+
+  <!-- ================= 卡组仓库 ================= -->
+  <section id="deck" class="screen hidden">
+    <div class="deckwrap">
+      <header class="decktop">
+        <div class="deckbar">
+          <button id="btnDeckBack" type="button" class="btn ghost small">← 返回</button>
+          <h2 class="decktitle">🃏 卡组仓库</h2>
+          <span id="deckCount" class="deckcount">已选 <b>30</b>/30</span>
+        </div>
+        <div id="deckStatus" class="deckstatus ok">✓ 卡组合法</div>
+        <div id="deckFilters" class="deckfilters" role="tablist" aria-label="按流派筛选"></div>
+      </header>
+
+      <div id="deckGrid" class="deckgrid"></div>
+
+      <footer class="deckfoot">
+        <div class="deckrecrow">
+          <span class="reclabel">按流派推荐：</span>
+          <button type="button" class="recbtn" data-school="bao">爆</button>
+          <button type="button" class="recbtn" data-school="shou">守</button>
+          <button type="button" class="recbtn" data-school="ji">机</button>
+          <button type="button" class="recbtn" data-school="sui">岁</button>
+        </div>
+        <div id="deckFootStatus" class="deckfootmsg ok">已选 30 / 30 · ✓ 卡组合法</div>
+        <div class="deckbtnrow">
+          <button id="btnDeckClear" type="button" class="btn ghost small">清空</button>
+          <button id="btnDeckDefault" type="button" class="btn ghost small">恢复默认</button>
+          <button id="btnDeckDone" type="button" class="btn primary">完成</button>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ================= 对战 ================= -->
+  <section id="battle" class="screen hidden">
+    <div class="battlewrap">
+
+      <div id="oppZone" class="panel pzone opp">
+        <div class="phead">
+          <span class="pname" id="oppName">🤖 电脑</span>
+          <span class="ptag">后手</span>
+          <span class="ptag school" id="oppSchoolTag">爆+守</span>
+          <span class="phpnum" id="oppHpText">30 / 30</span>
+        </div>
+        <div class="hpbar opp"><i id="oppHpFill"></i></div>
+        <div id="oppChips" class="chips"></div>
+        <div id="oppReveal" class="revealbox hidden"></div>
+      </div>
+
+      <div class="battlemid">
+        <div class="turnbar">
+          <span id="turnInd" class="turnind you">🟢 你的回合</span>
+          <div class="turnbtns">
+            <button id="btnConcede" type="button" class="btn ghost small">认输</button>
+            <button id="btnEndTurn" type="button" class="btn primary">结束回合</button>
+          </div>
+        </div>
+        <div id="logBox" class="logbox" aria-live="polite"></div>
+      </div>
+
+      <div id="meZone" class="panel pzone me">
+        <div class="phead">
+          <span class="pname" id="meName">🀄 福娃</span>
+          <span class="ptag">先手</span>
+          <span class="phpnum" id="meHpText">30 / 30</span>
+        </div>
+        <div class="hpbar me"><i id="meHpFill"></i></div>
+        <div id="meChips" class="chips"></div>
+        <div id="meSecrets" class="secrets"></div>
+        <div class="handbar">
+          <span id="handInfo">手牌 2 / 8</span>
+          <span id="pileInfo">牌库 28 · 弃牌 0</span>
+        </div>
+        <div id="hand" class="hand"></div>
+      </div>
+
+    </div>
+
+    <div id="discoverModal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="开福袋三选一">
+      <div class="panel discover-panel">
+        <h2 class="modal-title">🎁 开福袋 · 三选一</h2>
+        <p class="modal-sub">选一张加入手牌</p>
+        <div id="discoverGrid" class="discovergrid"></div>
+      </div>
+    </div>
+
+    <div id="resultModal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="对局结算">
+      <div class="panel result-panel">
+        <div id="resEmoji" class="result-emoji">🎉</div>
+        <h2 id="resTitle" class="modal-title">胜利！</h2>
+        <p id="resSub" class="modal-sub"></p>
+        <div id="resStats" class="resultstats"></div>
+        <button id="btnAgain" type="button" class="btn big">再来一局</button>
+        <div class="resultrow">
+          <button id="btnResultHome" type="button" class="btn ghost small">返回首页</button>
+          <button id="btnResultDeck" type="button" class="btn ghost small">编辑卡组</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</div>
+
+<script src="duel-core.js"></script>
+<script src="duel-ai.js"></script>
+<script src="pvp.js"></script>
+</body>
+</html>
