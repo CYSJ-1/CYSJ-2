@@ -50,7 +50,7 @@ style.css       全部样式（含手机与横屏）
 *.svg / *.jpg   立绘与徽记素材
 test/           单测与 e2e（见下）
 docs/           设计文档、调研、玩法手册、资源预算、开发记录
-screenshots/    v23 截图（v24.2 手机横屏见 docs/开发记录）
+screenshots/    v23 截图（v24.2 手机横屏见 docs/开发记录）（v24.2 手机横屏见 docs/开发记录）
 ```
 
 ## 测试

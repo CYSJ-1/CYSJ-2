@@ -2096,3 +2096,44 @@ body.phone-landscape .achlist { max-height: none; }
 /* 手机首页（横屏竖拿 = 整页侧躺）时，字号再抬一档保证不费眼 */
 body.phone-landscape .start-panel .howrow .k { font-size: 10.5px; }
 
+/* ================= v24.3（2027-01-03 00:22 苍云「玩家和年兽头像呢」）=================
+ * 手机横屏（844×390 等）与整页侧转（force-landscape）下 v24 把 #campBoss/#campPlayer 藏了，
+ * 头像（年兽=#campBoss::before、玩家=#campPlayer::before）和名牌跟着没了。补回来：
+ * 舞台左上守岁徽章(到 y≈26)→年兽血条(y≈60)之间放年兽头像；左下玩家血条(y≈307)→底边之间放玩家头像。
+ * 尺寸按 844×390 实测 rect：守岁 11,5-80,26；年兽血条 6,60；玩家血条 10,307；手牌 247,283 起。 */
+body.phone-landscape #campBoss, body.phone-landscape #campPlayer {
+  display: block !important; position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  margin: 0; padding: 0; pointer-events: none; z-index: 6;
+}
+body.phone-landscape #campBoss::before, body.phone-landscape #campPlayer::before {
+  content: ""; position: absolute; width: 30px; height: 30px; box-sizing: border-box;
+  border: 2px solid #e9c987; border-radius: 50%;
+  background-size: cover; background-repeat: no-repeat; background-position: 50% 28%;
+  box-shadow: 0 0 0 1px rgba(70, 18, 8, .55), 0 3px 8px rgba(0, 0, 0, .5), inset 0 0 6px rgba(80, 20, 8, .5);
+}
+body.phone-landscape #campBoss::before { left: 2px; top: calc(14.94% - 33px); background-image: url("nian-boss.jpg"); }
+body.phone-landscape #campPlayer::before { left: 2px; top: calc(79.49% + 22px); background-image: url("fuwa-avatar.svg"); background-position: center; }
+body.phone-landscape #campBoss #bossName, body.phone-landscape #campPlayer .sidetag {
+  position: absolute; left: 38px; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  width: auto; height: auto; padding: 3px 6px; border-radius: 5px;
+  font-family: var(--font-title); font-size: 10px; letter-spacing: 1px; line-height: 1; color: #ffe9c4;
+  background: linear-gradient(180deg, #a02c1a 0%, #6d150a 55%, #4a0c05 100%);
+  border: 1.5px solid #ebcd8d; box-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+}
+body.phone-landscape #campBoss #bossName { top: calc(14.94% - 27px); }
+body.phone-landscape #campPlayer .sidetag { top: calc(79.49% + 28px); }
+body.phone-landscape #campBoss #bossForm { display: none; }
+body.phone-landscape #campBoss .campsep, body.phone-landscape #campBoss > span:last-child,
+body.phone-landscape #campPlayer .campsep, body.phone-landscape #campPlayer > span:last-child { display: none; }
+@media (max-height: 340px) and (orientation: landscape) {
+  body.phone-landscape #campBoss::before { width: 20px; height: 20px; top: calc(14.94% - 22px); }
+  body.phone-landscape #campPlayer::before { width: 20px; height: 20px; top: calc(79.49% + 19px); }
+  body.phone-landscape #campBoss #bossName { left: 26px; top: calc(14.94% - 18px); font-size: 8px; padding: 2px 4px; }
+  body.phone-landscape #campPlayer .sidetag { left: 26px; top: calc(79.49% + 22px); font-size: 8px; padding: 2px 4px; }
+}
+/* v24.3：force-landscape（手机竖握侧转）里视口仍是竖屏，≤760 竖屏段的 !important 把 4D 的这三块藏了
+ * （v24.1 生成 force 副本时 display 没带 !important）；按 force 副本本来写好的 display 放回来 */
+body.force-landscape #boardEmblem { display: block !important; }
+body.force-landscape #bossGearBox { display: flex !important; }
+body.force-landscape #playerGearBox { display: block !important; }
+
