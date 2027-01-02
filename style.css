@@ -2136,4 +2136,8 @@ body.phone-landscape #campPlayer .campsep, body.phone-landscape #campPlayer > sp
 body.force-landscape #boardEmblem { display: block !important; }
 body.force-landscape #bossGearBox { display: flex !important; }
 body.force-landscape #playerGearBox { display: block !important; }
+/* v24.4：手机横屏下停掉一直跑的 box-shadow 动画（每帧重绘，手机端卡顿来源之一） */
+body.phone-landscape .phasetag,
+body.phone-landscape .tcard.targetable,
+body.phone-landscape .energyorb { animation: none; }
 

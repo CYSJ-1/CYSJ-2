@@ -1582,17 +1582,13 @@
   function isPhoneDevice() {
     return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
   }
-  function applyForceLandscape(force) {
+  function applyForceLandscape(force, w, h, ox, oy) {
     // v24.1：旋转兜底时直接用内联 px 尺寸（实测无头手机模拟里 #app 的 CSS width/height/transform 被别的规则压住，内联最稳）
     // v24.2：改按 visualViewport（可见区，已扣掉 iOS 地址栏/底部工具栏）定尺寸，避免旋转后左右被浏览器条遮住
+    // v24.4：尺寸/偏移由 updatePhoneOrientation 先读好传进来（写样式之前读，避免强制回流）
     const app = document.getElementById('app');
     if (!app) return;
     if (force) {
-      const vv = window.visualViewport;
-      const w = Math.round((vv && vv.width) || window.innerWidth);
-      const h = Math.round((vv && vv.height) || window.innerHeight);
-      const ox = Math.round((vv && vv.offsetLeft) || 0);
-      const oy = Math.round((vv && vv.offsetTop) || 0);
       app.style.width = h + 'px';
       app.style.height = w + 'px';
       app.style.maxWidth = 'none';
@@ -1612,22 +1608,34 @@
       app.style.transform = ''; app.style.transformOrigin = '';
     }
   }
+  let lastOrientSig = '';
+  let orientRaf = 0;
   function updatePhoneOrientation() {
+    // v24.4：先读后写。原实现先 toggle body 类、再在 applyForceLandscape 里读 window.innerWidth/visualViewport，
+    // 会把刚改的类强制整页 style+layout（4x CPU 节流下实测 120ms 卡顿）；并把「尺寸没变」的情况直接跳过。
+    const vv = window.visualViewport;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const w = Math.round((vv && vv.width) || vw);
+    const h = Math.round((vv && vv.height) || vh);
+    const ox = Math.round((vv && vv.offsetLeft) || 0);
+    const oy = Math.round((vv && vv.offsetTop) || 0);
     const inBattle = document.body.classList.contains('in-battle');
-    const landscape = window.innerWidth > window.innerHeight;
-    if (isPhoneDevice()) {
-      // v24.2（苍云 23:16「适配没做好」）：手机不再只在战斗里横屏——首页/卡组/成就/对局都按横屏走（打开页面就横屏）；
-      // 横不了（iOS 锁不了方向 / 还竖着拿）就 force-landscape 把整页顺时针转 90°，整屏都是横屏界面。
-      const force = !landscape;
-      document.body.classList.add('phone-landscape');
-      document.body.classList.toggle('force-landscape', force);
-      applyForceLandscape(force);
-    } else {
-      // 桌面浏览器窗口缩成窄横屏（≤760 宽）时也套横屏压缩样式，否则 4D 板会被挤到出界
-      document.body.classList.toggle('phone-landscape', inBattle && landscape && window.innerWidth <= 760);
-      document.body.classList.remove('force-landscape');
-      applyForceLandscape(false);
-    }
+    const phone = isPhoneDevice();
+    const landscape = vw > vh;
+    // v24.2（苍云 23:16「适配没做好」）：手机不再只在战斗里横屏——首页/卡组/成就/对局都按横屏走（打开页面就横屏）；
+    // 横不了（iOS 锁不了方向 / 还竖着拿）就 force-landscape 把整页顺时针转 90°，整屏都是横屏界面。
+    const wantPhone = phone ? true : (inBattle && landscape && vw <= 760);
+    const force = phone ? !landscape : false;
+    const sig = [w, h, ox, oy, wantPhone ? 1 : 0, force ? 1 : 0].join('|');
+    if (sig === lastOrientSig) return;
+    lastOrientSig = sig;
+    document.body.classList.toggle('phone-landscape', wantPhone);
+    document.body.classList.toggle('force-landscape', force);
+    applyForceLandscape(force, w, h, ox, oy);
+  }
+  function schedulePhoneOrientation() {
+    if (orientRaf) return;
+    orientRaf = requestAnimationFrame(function () { orientRaf = 0; updatePhoneOrientation(); });
   }
   function enterPhoneLandscape() {
     document.body.classList.add('in-battle');
@@ -1636,6 +1644,7 @@
     try {
       const de = document.documentElement;
       const req = (!document.fullscreenElement && de.requestFullscreen) ? de.requestFullscreen({ navigationUI: 'hide' }) : null;
+      if (!req) return; // 没有全屏 API（如 iPhone Safari）：上面的 updatePhoneOrientation 已经算好竖握旋转兜底，不再补一次
       Promise.resolve(req).then(function () {
         if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape');
       }).catch(function () {}).then(function () { setTimeout(updatePhoneOrientation, 250); });
@@ -1652,9 +1661,9 @@
     updatePhoneOrientation(); // 手机回首页也保持横屏
     setTimeout(updatePhoneOrientation, 250); // 退出全屏后视口尺寸变化再校一次
   }
-  window.addEventListener('resize', updatePhoneOrientation);
+  window.addEventListener('resize', schedulePhoneOrientation);
   window.addEventListener('orientationchange', function () { setTimeout(updatePhoneOrientation, 120); });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', updatePhoneOrientation);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', schedulePhoneOrientation);
 
   // ---------------- v22：起手换牌 / 教程 / 动效偏好 ----------------
   function applyFxPrefs() {
