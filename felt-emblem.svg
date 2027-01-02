@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <g stroke="#f2e7cb" stroke-opacity=".13" stroke-width="2.2">
+    <circle cx="300" cy="300" r="256"/>
+    <circle cx="300" cy="300" r="238" stroke-dasharray="3 11"/>
+    <circle cx="300" cy="300" r="150"/>
+    <circle cx="300" cy="300" r="64"/>
+    <g id="petal">
+      <path d="M0 -64 C 34 -104 54 -150 0 -232 C -54 -150 -34 -104 0 -64 Z"/>
+      <path d="M0 -40 C 16 -60 24 -84 0 -128 C -24 -84 -16 -60 0 -40 Z" stroke-opacity=".08"/>
+    </g>
+    <use href="#petal" transform="translate(300 300) rotate(45)"/>
+    <use href="#petal" transform="translate(300 300) rotate(90)"/>
+    <use href="#petal" transform="translate(300 300) rotate(135)"/>
+    <use href="#petal" transform="translate(300 300) rotate(180)"/>
+    <use href="#petal" transform="translate(300 300) rotate(225)"/>
+    <use href="#petal" transform="translate(300 300) rotate(270)"/>
+    <use href="#petal" transform="translate(300 300) rotate(315)"/>
+    <path d="M300 172 L300 300 M428 300 L300 300 M300 428 L300 300 M172 300 L300 300" stroke-opacity=".09"/>
+    <path d="M300 236 L364 300 L300 364 L236 300 Z" stroke-opacity=".12"/>
+  </g>
+</svg>

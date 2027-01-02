@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <!-- 中央金色年兽徽记：回纹双环 + 云纹 + 内圈（中央留空，游戏里叠年兽立绘的金色版） -->
+  <g stroke="#f3d595" stroke-linecap="round">
+    <circle cx="300" cy="300" r="268" stroke-width="3" stroke-opacity=".55"/>
+    <circle cx="300" cy="300" r="246" stroke-width="1.6" stroke-opacity=".38"/>
+    <!-- 回字纹环 -->
+    <circle cx="300" cy="300" r="226" stroke-width="10" stroke-opacity=".5"
+            stroke-dasharray="16 6 3 6"/>
+    <circle cx="300" cy="300" r="210" stroke-width="1.6" stroke-opacity=".34"/>
+    <!-- 内圈 -->
+    <circle cx="300" cy="300" r="150" stroke-width="1.8" stroke-opacity=".3"/>
+  </g>
+</svg>

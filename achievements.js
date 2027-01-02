@@ -24,13 +24,8 @@
     { id: 'field', name: '风水宝地', icon: '⛩️', desc: '单局打出 ≥ 2 张场地牌' },
     { id: 'equip', name: '披挂上阵', icon: '⚔️', desc: '单局打出 ≥ 2 件装备' },
     { id: 'cond', name: '妙算', icon: '🧠', desc: '单局让 ≥ 2 张条件牌条件成立' },
-    { id: 'coop', name: '并肩守岁', icon: '🤝', desc: '多人（≥2 人）合作通关' },
-    { id: 'healer', name: '妙手回春', icon: '💖', desc: '单局给队友回复 ≥ 3 点灯火' },
     { id: 'practice', name: '勤学苦练', icon: '📜', desc: '累计通关 3 次' },
-    { id: 'suiwang', name: '岁王', icon: '👑', desc: '多人通关且岁数第一' },
     { id: 'lasthit', name: '一锤定音', icon: '🎯', desc: '单局有人打出最后一击（+5 岁）' },
-    { id: 'thief', name: '窃岁高手', icon: '🥷', desc: '单局有人从对手那里偷走 ≥ 4 岁' },
-    { id: 'gremlin', name: '拆台王', icon: '😈', desc: '单局有人出 ≥ 3 张干扰牌（绊脚/窃岁/引祸）' },
   ];
 
   function emptyProfile() {
@@ -65,13 +60,8 @@
     'field': (m) => (m.fieldsPlayed || 0) >= 2,
     'equip': (m) => (m.equipsPlayed || 0) >= 2,
     'cond': (m) => (m.condPasses || 0) >= 2,
-    'coop': (m) => !!m.won && (m.players || 1) >= 2,
-    'healer': (m) => (m.healedOther || 0) >= 3,
     'practice': (m, p) => p.stats.totalWins >= 3,
-    'suiwang': (m) => !!m.won && (m.players || 1) >= 2 && m.winnerId >= 0,
     'lasthit': (m) => Array.isArray(m.perf) && m.perf.some(x => x && x.lastHit),
-    'thief': (m) => Array.isArray(m.perf) && m.perf.some(x => x && x.stolen >= 4),
-    'gremlin': (m) => Array.isArray(m.perf) && m.perf.some(x => x && x.interrupts >= 3),
   };
 
   function isPlainObj(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
