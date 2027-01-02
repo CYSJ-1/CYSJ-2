@@ -1,6 +1,6 @@
 {
   "name": "nian-card",
-  "version": "23.0.0",
+  "version": "24.2.0",
   "private": true,
   "description": "年兽牌 · 除夕守岁 —— 单人打年兽卡牌（纯静态 HTML/CSS/JS，零框架）",
   "scripts": {

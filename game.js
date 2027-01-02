@@ -489,6 +489,9 @@
     if (elemScreen) elemScreen.classList.add('hidden');
     startScreen.classList.remove('hidden');
     leavePhoneLandscape();
+    const howPanel = startScreen.querySelector('.start-panel'), btnHowEl = $('btnHow');
+    if (howPanel) howPanel.classList.remove('howopen');
+    if (btnHowEl) { btnHowEl.setAttribute('aria-expanded', 'false'); btnHowEl.textContent = '📖 玩法规则'; }
     renderStart();
   }
 
@@ -644,7 +647,31 @@
   }
 
   // ---------------- 手牌详情（v23c，苍云 21:48）：手牌上不印解释，右键 / 长按看这张牌的详细内容 ----------------
-  function hideCardDetail() { if (cardDetail) cardDetail.classList.add('hidden'); }
+  // v24（手机适配）：触屏长按 = 桌面右键（手牌长按看详情、年兽意图长按把 title 文字吐成 toast）
+  let lpTimer = 0, lpFired = 0, lpX = 0, lpY = 0;
+  function cancelLongPress() { if (lpTimer) { clearTimeout(lpTimer); lpTimer = 0; } }
+  function bindLongPress(el, fn) {
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      cancelLongPress();
+      lpX = e.clientX; lpY = e.clientY;
+      lpTimer = setTimeout(() => {
+        lpTimer = 0; lpFired = Date.now();
+        try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+        fn();
+      }, 420);
+    });
+    const stop = () => cancelLongPress();
+    el.addEventListener('pointerup', stop);
+    el.addEventListener('pointercancel', stop);
+    el.addEventListener('pointerleave', stop);
+    el.addEventListener('pointermove', (e) => { if (Math.abs(e.clientX - lpX) > 10 || Math.abs(e.clientY - lpY) > 10) cancelLongPress(); });
+  }
+  function consumeCardLongPress() {
+    if (lpFired && Date.now() - lpFired < 800) { lpFired = 0; return true; }
+    lpFired = 0; return false;
+  }
+  function hideCardDetail() { cancelLongPress(); if (cardDetail) cardDetail.classList.add('hidden'); }
   function showCardDetail(idx, anchorEl) {
     if (!game || !cardDetail) return;
     const p = game.players[game.turn];
@@ -669,7 +696,7 @@
     cardDetail.innerHTML = '<div class="cdhead"><span class="cdcost">' + def.cost + '</span><span class="cdname">' + def.name + '</span><span class="cdmeta">' + meta.join(' · ') + '</span></div>'
       + '<div class="cddesc">' + def.desc + (def.link ? '<br><span class="clink">联：' + Core.linkText(def) + '</span>' : '') + '</div>'
       + '<div class="cdtips">' + tips.join('<br>') + '</div>'
-      + '<div class="cdhint">右键关闭 · 点别处或按 Esc 也可关闭</div>';
+      + '<div class="cdhint">点别处或按 Esc 关闭</div>';
     cardDetail.classList.remove('hidden');
     const r = anchorEl ? anchorEl.getBoundingClientRect() : null;
     const dw = cardDetail.offsetWidth, dh = cardDetail.offsetHeight;
@@ -711,6 +738,10 @@
       html += `<span class="intentwrap" title="${tip.replace(/"/g, '&quot;')}" aria-label="${tip.replace(/"/g, '&quot;')}"><span class="${cls}"></span><span class="ihint">${hintTxt}</span></span>`;
     }
     bossIntent.innerHTML = html;
+    // v24：手机上长按意图牌看文字提示（标题/提示不靠 hover）
+    bossIntent.querySelectorAll('.intentwrap').forEach((w) => {
+      bindLongPress(w, () => { const t = w.getAttribute('title') || ''; if (t) toast(t); });
+    });
   }
 
   // 发现三选一（开福袋）：选中的牌加进当前玩家手牌
@@ -982,10 +1013,12 @@
         if (elemRel) div.classList.add(elemRel === 'sheng' ? 'elem-sheng' : 'elem-ke');
         // v23c（苍云 21:48）：手牌上不印这张卡的解释文字，改右键（手机长按）看详情
         div.innerHTML = `<div class="cost">${def.cost}</div><div class="cschool">${Core.schoolTag(def.school)}</div><div class="ccat">${def.group || def.cat}${elemRel === 'sheng' ? '·生' : elemRel === 'ke' ? '·克' : ''}</div><div class="art">${def.art}</div><div class="cname">${def.name}</div>${def.once ? '<div class="conce' + (onceUsed ? ' spent' : '') + '">限1</div>' : ''}`;
-        div.addEventListener('click', () => onCardClick(idx));
+        div.addEventListener('click', () => { if (consumeCardLongPress()) return; onCardClick(idx); });
         div.addEventListener('contextmenu', (e) => { e.preventDefault(); Sound.init(); showCardDetail(idx, div); });
+        bindLongPress(div, () => { Sound.init(); showCardDetail(idx, div); });
         handEl.appendChild(div);
       });
+      handEl.dataset.n = String(active.hand.length);
     }
     // v9.2 预选 → 确认打出：提示行 + 「确认打出」按钮
     const hasSel = !!(selDef && active && active.hand[selectedHand]);
@@ -1545,37 +1578,83 @@
     endScreen.classList.remove('hidden');
   }
 
-  // ---------------- 手机横屏（v11.1：进战斗自动横屏；锁不了方向就用 CSS 旋转兜底） ----------------
+  // ---------------- 手机横屏（v24.2：手机打开页面起就横屏；进对局锁方向，锁不了就整页旋转兜底） ----------------
   function isPhoneDevice() {
     return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
   }
+  function applyForceLandscape(force) {
+    // v24.1：旋转兜底时直接用内联 px 尺寸（实测无头手机模拟里 #app 的 CSS width/height/transform 被别的规则压住，内联最稳）
+    // v24.2：改按 visualViewport（可见区，已扣掉 iOS 地址栏/底部工具栏）定尺寸，避免旋转后左右被浏览器条遮住
+    const app = document.getElementById('app');
+    if (!app) return;
+    if (force) {
+      const vv = window.visualViewport;
+      const w = Math.round((vv && vv.width) || window.innerWidth);
+      const h = Math.round((vv && vv.height) || window.innerHeight);
+      const ox = Math.round((vv && vv.offsetLeft) || 0);
+      const oy = Math.round((vv && vv.offsetTop) || 0);
+      app.style.width = h + 'px';
+      app.style.height = w + 'px';
+      app.style.maxWidth = 'none';
+      app.style.maxHeight = 'none';
+      app.style.position = 'fixed';
+      app.style.left = ox + 'px';
+      app.style.top = oy + 'px';
+      app.style.margin = '0';
+      app.style.gap = '6px';
+      app.style.padding = '6px 6px 4px';
+      app.style.transform = 'translateX(' + w + 'px) rotate(90deg)';
+      app.style.transformOrigin = 'top left';
+    } else {
+      app.style.width = ''; app.style.height = ''; app.style.maxWidth = ''; app.style.maxHeight = '';
+      app.style.position = ''; app.style.left = ''; app.style.top = ''; app.style.margin = '';
+      app.style.gap = ''; app.style.padding = '';
+      app.style.transform = ''; app.style.transformOrigin = '';
+    }
+  }
   function updatePhoneOrientation() {
-    if (!isPhoneDevice()) return;
     const inBattle = document.body.classList.contains('in-battle');
-    if (!inBattle) { document.body.classList.remove('force-landscape'); return; }
-    document.body.classList.add('phone-landscape');
-    document.body.classList.toggle('force-landscape', window.innerHeight > window.innerWidth);
+    const landscape = window.innerWidth > window.innerHeight;
+    if (isPhoneDevice()) {
+      // v24.2（苍云 23:16「适配没做好」）：手机不再只在战斗里横屏——首页/卡组/成就/对局都按横屏走（打开页面就横屏）；
+      // 横不了（iOS 锁不了方向 / 还竖着拿）就 force-landscape 把整页顺时针转 90°，整屏都是横屏界面。
+      const force = !landscape;
+      document.body.classList.add('phone-landscape');
+      document.body.classList.toggle('force-landscape', force);
+      applyForceLandscape(force);
+    } else {
+      // 桌面浏览器窗口缩成窄横屏（≤760 宽）时也套横屏压缩样式，否则 4D 板会被挤到出界
+      document.body.classList.toggle('phone-landscape', inBattle && landscape && window.innerWidth <= 760);
+      document.body.classList.remove('force-landscape');
+      applyForceLandscape(false);
+    }
   }
   function enterPhoneLandscape() {
-    if (!isPhoneDevice()) return;
-    document.body.classList.add('phone-landscape', 'in-battle');
+    document.body.classList.add('in-battle');
     updatePhoneOrientation();
+    if (!isPhoneDevice()) return;
     try {
       const de = document.documentElement;
       const req = (!document.fullscreenElement && de.requestFullscreen) ? de.requestFullscreen({ navigationUI: 'hide' }) : null;
       Promise.resolve(req).then(function () {
         if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape');
       }).catch(function () {}).then(function () { setTimeout(updatePhoneOrientation, 250); });
-    } catch (e) { /* 不支持横屏 API 时由 force-landscape 的 CSS 旋转兜底 */ }
+    } catch (e) { /* 不支持横屏 API 时由 force-landscape 的旋转兜底 */ }
   }
   function leavePhoneLandscape() {
-    if (!isPhoneDevice()) return;
-    document.body.classList.remove('phone-landscape', 'in-battle', 'force-landscape');
+    document.body.classList.remove('in-battle');
+    if (!isPhoneDevice()) {
+      updatePhoneOrientation();
+      return;
+    }
     try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
     try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {}
+    updatePhoneOrientation(); // 手机回首页也保持横屏
+    setTimeout(updatePhoneOrientation, 250); // 退出全屏后视口尺寸变化再校一次
   }
   window.addEventListener('resize', updatePhoneOrientation);
   window.addEventListener('orientationchange', function () { setTimeout(updatePhoneOrientation, 120); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', updatePhoneOrientation);
 
   // ---------------- v22：起手换牌 / 教程 / 动效偏好 ----------------
   function applyFxPrefs() {
@@ -1807,6 +1886,16 @@
 
   // ---------------- 监听 ----------------
   btnStart.addEventListener('click', () => { Sound.init(); startGame(selectedLevel, playerCount); });
+  // v24.2：手机横屏首页里规则默认收起，点「玩法规则」展开/收起（桌面 #btnHow 是隐藏的）
+  {
+    const btnHow = $('btnHow'), panelHow = startScreen ? startScreen.querySelector('.start-panel') : null;
+    if (btnHow && panelHow) btnHow.addEventListener('click', () => {
+      Sound.init();
+      const open = panelHow.classList.toggle('howopen');
+      btnHow.setAttribute('aria-expanded', open ? 'true' : 'false');
+      btnHow.textContent = open ? '📖 收起规则' : '📖 玩法规则';
+    });
+  }
   if (btnSui) btnSui.addEventListener('click', onSuiExchange);
   btnEnd.addEventListener('click', onEndTurn);
   btnPlay.addEventListener('click', onConfirmPlay);
